@@ -14,8 +14,9 @@ WoW Forever addon: your class guide in-game. Sections, a talent plan that ticks 
 
 ## Commands
 
-- `/guide`: show or hide the guide window (Guides button: view, use, update, rename or delete guides; Pin button: pin the section you're reading)
-- **Updating a guide:** paste the new import with `/guide import`; it replaces the old one when the link and Variant match. If the Variant name changed, click **Update** on the old guide in the Guides list and paste it there instead.
+- `/guide`: show or hide the guide window (Guides button: view, use, edit, rename or delete guides; Pin button: pin the section you're reading)
+- **Updating a guide:** paste the new import with `/guide import`; it replaces the old one when the link and Variant match. If the Variant name changed, click **Edit** on the old guide in the Guides list and paste it over the text there instead.
+- **Editing a guide:** click **Edit** on a guide in the Guides list. Its Guide Import opens in a box you can change (move a talent step, fix a line), then click **Save**. The box can be resized from its bottom-right corner.
 - `/guide import`: paste a guide
 - `/guide pin`: show or hide the Pin
 - `/guide glow`: turn the glow on the next talent on or off (works in Blizzard's talent window, also when skinned by ElvUI, and in EllesmereUI's classic talent window)

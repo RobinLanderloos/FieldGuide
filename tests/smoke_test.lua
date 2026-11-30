@@ -468,10 +468,32 @@ use2.scripts.OnClick(use2)
 -- Update: an import aimed at a library guide replaces it, even with a new Variant.
 guidesButton.scripts.OnClick(guidesButton)
 local update1 = named("FieldGuideLibraryUpdate1")
-check("library rows have an Update button", update1 and visible(update1))
+check("library rows have an Edit button", update1 and visible(update1))
 update1.scripts.OnClick(update1)
-check("Update opens the import box naming the guide", visible(named("FieldGuideImportBox"))
-  and shownTexts():find("Update a guide", 1, true) ~= nil, shownTexts())
+check("Edit opens the import box naming the guide", visible(named("FieldGuideImportBox"))
+  and shownTexts():find("Edit a guide", 1, true) ~= nil, shownTexts())
+local editText = named("FieldGuideImportEditBox"):GetText()
+check("Edit fills in the guide's import text", editText:find("^!guide v1") ~= nil
+  and editText:find("## Talents\n10%-11: Wand Specialization 2/2") ~= nil, editText)
+-- Reorder two talent steps in place and save.
+named("FieldGuideImportEditBox"):SetText((editText:gsub("12%-14: Improved Channeling 3/5\n15: Missile Barage 1/1",
+  "12: Missile Barage 1/1\n13-15: Improved Channeling 3/5")))
+named("FieldGuideImportButton").scripts.OnClick(named("FieldGuideImportButton"))
+local edited = ns.library:Active()
+local editedSteps
+for _, sec in ipairs(edited.sections) do if sec.kind == "talents" then editedSteps = sec.steps end end
+check("saving an edit changes the guide in place", editedSteps and editedSteps[2].options[1].name == "Missile Barage"
+  and editedSteps[3].options[1].name == "Improved Channeling", editedSteps and editedSteps[2].options[1].name)
+local editedCount = 0
+for _ in pairs(FieldGuideDB.guides) do editedCount = editedCount + 1 end
+check("saving an edit adds no guide", editedCount == 2, editedCount)
+ok, out = slash("FIELDGUIDE", "import")
+check("a plain import after Edit starts with an empty box", named("FieldGuideImportEditBox"):GetText() == "",
+  named("FieldGuideImportEditBox"):GetText())
+named("FieldGuideImportBox"):Hide()
+guidesButton.scripts.OnClick(guidesButton)
+update1 = named("FieldGuideLibraryUpdate1")
+update1.scripts.OnClick(update1)
 named("FieldGuideImportEditBox"):SetText((GOOD:gsub("Arcane Leveling Solo", "Arcane Leveling Group v2")))
 named("FieldGuideImportButton").scripts.OnClick(named("FieldGuideImportButton"))
 local updatedCount, hasV2 = 0, false
@@ -594,6 +616,46 @@ do
   check("section buttons live inside the scrolling section list", last and rawget(last, "parentWidget") == list, last and tostring(rawget(last, "parentWidget")))
   check("the scroll child is as tall as all rows", list and (rawget(list, "height") or 0) >= 30 * 22, list and rawget(list, "height"))
   ns.library:Delete(FieldGuideCharDB.active)
+end
+
+-- The Guide window resizes from its grip, within bounds, and saves the size.
+do
+  ns.GuideWindow.Show()
+  local grip = named("FieldGuideWindowGrip")
+  check("the Guide window has a resize grip", grip ~= nil)
+  local cx, cy = 500, 500
+  _G.GetCursorPosition = function() return cx, cy end
+  grip.scripts.OnMouseDown(grip)
+  cx, cy = 600, 380 -- 100 right, 120 down
+  grip.scripts.OnUpdate(grip)
+  grip.scripts.OnMouseUp(grip)
+  local saved = FieldGuideDB.window
+  check("dragging the grip saves the new size", saved and saved.width == 740 and saved.height == 580,
+    saved and (saved.width .. "x" .. saved.height))
+  grip.scripts.OnMouseDown(grip)
+  cx, cy = -5000, 5000
+  grip.scripts.OnUpdate(grip)
+  grip.scripts.OnMouseUp(grip)
+  check("the size stays within the minimum", FieldGuideDB.window.width == 560 and FieldGuideDB.window.height == 340,
+    FieldGuideDB.window.width .. "x" .. FieldGuideDB.window.height)
+  check("the grip stops following the mouse on release", grip.scripts.OnUpdate == nil)
+end
+
+-- The import box resizes from its grip and saves the size.
+do
+  slash("FIELDGUIDE", "import")
+  local grip = named("FieldGuideImportGrip")
+  check("the import box has a resize grip", grip ~= nil)
+  local cx, cy = 500, 500
+  _G.GetCursorPosition = function() return cx, cy end
+  grip.scripts.OnMouseDown(grip)
+  cx, cy = 600, 400
+  grip.scripts.OnUpdate(grip)
+  grip.scripts.OnMouseUp(grip)
+  local saved = FieldGuideDB.importBox
+  check("dragging the import grip saves the new size", saved and saved.width == 620 and saved.height == 560,
+    saved and (saved.width .. "x" .. saved.height))
+  named("FieldGuideImportBox"):Hide()
 end
 
 -- A bad paste keeps the box open with the errors.

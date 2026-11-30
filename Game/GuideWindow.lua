@@ -12,6 +12,64 @@ local frame, header, sub, link, pinButton, useButton, importButton, guidesButton
 local buttons, selected, mode, showAll = {}, 1, "guide", false
 local allLevels
 local viewKey -- a guide opened from the library for reading; nil = the active guide
+-- Resize bounds: below the minimum the header buttons and the library rows'
+-- buttons run into the titles.
+local MIN_W, MIN_H, MAX_W, MAX_H = 560, 340, 1400, 1000
+local DEFAULT_W, DEFAULT_H = 640, 460
+
+local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+
+-- Size and position live account-wide in FieldGuideDB.window.
+local function saveLayout()
+  if not FieldGuideDB then return end
+  local left, top = frame:GetLeft(), frame:GetTop()
+  FieldGuideDB.window = {
+    left = left, top = top,
+    width = frame:GetWidth(), height = frame:GetHeight(),
+  }
+end
+
+local function restoreLayout()
+  local s = FieldGuideDB and FieldGuideDB.window or {}
+  frame:SetSize(clamp(tonumber(s.width) or DEFAULT_W, MIN_W, MAX_W),
+    clamp(tonumber(s.height) or DEFAULT_H, MIN_H, MAX_H))
+  frame:ClearAllPoints()
+  if tonumber(s.left) and tonumber(s.top) then
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", s.left, s.top)
+  else
+    frame:SetPoint("CENTER")
+  end
+end
+
+-- Drag the bottom-right corner to resize. Sized by hand from the cursor:
+-- the game's StartSizing doubled heights in another addon. The top-left
+-- corner is pinned first so only the bottom and right edges move.
+local function addGrip()
+  local grip = CreateFrame("Button", "FieldGuideWindowGrip", frame)
+  ns.Skin.Grip(grip)
+  grip:SetPoint("BOTTOMRIGHT", -3, 3)
+  if grip.SetFrameLevel and frame.GetFrameLevel then grip:SetFrameLevel((frame:GetFrameLevel() or 0) + 10) end
+  grip:SetScript("OnMouseDown", function()
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if left and top then
+      frame:ClearAllPoints()
+      frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    end
+    local scale = frame:GetEffectiveScale() or 1
+    local startX, startY = GetCursorPosition()
+    local startW, startH = frame:GetWidth(), frame:GetHeight()
+    grip:SetScript("OnUpdate", function()
+      local x, y = GetCursorPosition()
+      frame:SetSize(clamp(startW + (x - startX) / scale, MIN_W, MAX_W),
+        clamp(startH + (startY - y) / scale, MIN_H, MAX_H))
+    end)
+  end)
+  grip:SetScript("OnMouseUp", function()
+    grip:SetScript("OnUpdate", nil)
+    saveLayout()
+    GuideWindow.Refresh() -- re-wrap the text and refit the lists
+  end)
+end
 
 -- The guide the window shows: the one being viewed, else the active one.
 local function shownGuide()
@@ -27,13 +85,15 @@ end
 
 local function create()
   frame = ns.Skin.Window(ns.Skin.Create("Frame", "FieldGuideWindow", UIParent, ns.Skin.TEMPLATES.Window))
-  frame:SetSize(640, 460)
-  frame:SetPoint("CENTER")
+  restoreLayout()
   frame:SetMovable(true)
+  frame:SetResizable(true)
+  if frame.SetResizeBounds then frame:SetResizeBounds(MIN_W, MIN_H, MAX_W, MAX_H) end
+  frame:SetClampedToScreen(true)
   frame:EnableMouse(true)
   frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", frame.StartMoving)
-  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+  frame:SetScript("OnDragStop", function() frame:StopMovingOrSizing(); saveLayout() end)
   frame:SetFrameStrata("HIGH")
   frame:Hide()
   tinsert(UISpecialFrames, "FieldGuideWindow")
@@ -169,6 +229,7 @@ local function create()
   listChild = CreateFrame("Frame", "FieldGuideSectionList", listScroll)
   listChild:SetSize(LIST_W - LIST_BAR, 10)
   listScroll:SetScrollChild(listChild)
+  addGrip()
 end
 
 -- Shows the list's scroll bar only when the rows don't fit.

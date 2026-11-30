@@ -197,3 +197,21 @@ function ImportParser.Parse(text)
   for _, sec in ipairs(guide.sections) do trimBlank(sec.lines) end
   return guide
 end
+
+local WRITE_ORDER = { "title", "variant", "class", "author", "updated", "url" }
+
+-- A stored guide back to Guide Import text (to edit and import again). The
+-- sections keep their lines as imported, so the text parses to the same guide;
+-- loose notes after the header come back under "## Notes".
+function ImportParser.Write(guide)
+  local out = { "!guide v" .. ImportParser.VERSION }
+  for _, key in ipairs(WRITE_ORDER) do
+    if guide[key] and guide[key] ~= "" then out[#out + 1] = key .. ": " .. guide[key] end
+  end
+  for _, sec in ipairs(guide.sections or {}) do
+    out[#out + 1] = ""
+    out[#out + 1] = "## " .. sec.title
+    for _, line in ipairs(sec.lines or {}) do out[#out + 1] = line end
+  end
+  return table.concat(out, "\n")
+end

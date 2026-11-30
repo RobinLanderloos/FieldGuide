@@ -144,3 +144,38 @@ test("empty sections are dropped", function()
   eq(#guide.sections, 1, "sections")
   eq(guide.sections[1].title, "Damage", "kept")
 end)
+
+-- Write: a stored guide back to Guide Import text, for editing (Edit button).
+local function sameGuide(a, b)
+  for _, k in ipairs({ "title", "variant", "class", "author", "updated", "url" }) do
+    eq(b[k], a[k], k)
+  end
+  eq(#b.sections, #a.sections, "sections")
+  for i, s in ipairs(a.sections) do
+    eq(b.sections[i].title, s.title, "section " .. i .. " title")
+    eq(b.sections[i].kind, s.kind, "section " .. i .. " kind")
+    eq(table.concat(b.sections[i].lines, "\n"), table.concat(s.lines, "\n"), "section " .. i .. " lines")
+  end
+end
+
+test("Write gives text that parses back to the same guide", function()
+  local guide = Parse(HEADER .. "\nLoose notes\n## Overview\n- a\n\n- b\n## Talents\n10: Furor 1/3\n11: Genesis 1/5\n## Rotation\nAlways\n@ 10-20\n[Wrath]\n#### deep heading kept as text")
+  local text = ns.ImportParser.Write(guide)
+  eq(text:match("^[^\n]+"), "!guide v1", "first line")
+  local again, errors = Parse(text)
+  eq(errors, nil, errors and errors[1].message)
+  sameGuide(guide, again)
+end)
+
+test("Write leaves out header fields the guide doesn't have", function()
+  local guide = Parse("!guide v1\ntitle: T\nvariant: V\nclass: mage\nurl: u\n## A\nx")
+  local text = ns.ImportParser.Write(guide)
+  eq(text:find("author", 1, true), nil, "no author line")
+  eq(text:find("class: MAGE", 1, true) ~= nil, true, "class")
+end)
+
+test("Write round-trips the example fixture", function()
+  local file = assert(io.open("tests/fixtures/example-warrior.guide.txt", "rb"))
+  local guide = Parse(file:read("*a")); file:close()
+  sameGuide(guide, Parse(ns.ImportParser.Write(guide)))
+end)
