@@ -112,3 +112,31 @@ test("no notice below the first talent point, or when the path is done or unchec
   local done = Parse(HEAD .. "## Talents\n10: Precision 1/3\n").sections[1]
   eq(Display.LevelUpNotice(done, evaluate(done, { Precision = 1 }), 20), nil, "done")
 end)
+
+local function stripLinks(s) return (strip(s):gsub("|H.-|h(.-)|h", "%1")) end
+local function copies(out)
+  local list = {}
+  for payload in out:gmatch("|H(fieldguidecopy:[^|]*)|h") do list[#list + 1] = ns.Markup.LinkCopy(payload) end
+  return list
+end
+
+test("consecutive lines in backticks are one block: every link copies all of it", function()
+  local section = Parse(HEAD .. "## Macros\nPull macro:\n`#showtooltip`\n  `/cast [target=NAME] Fire Blast`\n\n`/cast Frost Nova`").sections[1]
+  local out = Display.SectionText(section, {})
+  local list = copies(out)
+  eq(#list > 2, true, "links")
+  for i = 1, #list - 2 do eq(list[i], "#showtooltip\n/cast [target=NAME] Fire Blast", "block link " .. i) end
+  eq(list[#list], "/cast Frost Nova", "a blank line starts a new block")
+  eq(stripLinks(out), "Pull macro:\n#showtooltip " .. ns.L.COPY_TAG .. "\n  /cast [target=NAME] Fire Blast\n\n/cast Frost Nova " .. ns.L.COPY_TAG)
+end)
+
+test("backticks inside a sentence copy just that part", function()
+  local section = Parse(HEAD .. "## Macros\nWand: `/castsequence !shoot` then\nTag: `/cast [target=X] Fire Blast`").sections[1]
+  local list = copies(Display.SectionText(section, {}))
+  eq(list[1], "/castsequence !shoot"); eq(list[#list], "/cast [target=X] Fire Blast")
+end)
+
+test("a backtick block in a rotation part is copyable too", function()
+  local section = Parse(HEAD .. "## Rotation\n@ AoE\n`/cast Blizzard`").sections[1]
+  eq(copies(Display.SectionText(section, { level = 20 }))[1], "/cast Blizzard")
+end)

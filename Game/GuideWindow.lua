@@ -95,6 +95,10 @@ local function create()
   frame:SetScript("OnDragStart", frame.StartMoving)
   frame:SetScript("OnDragStop", function() frame:StopMovingOrSizing(); saveLayout() end)
   frame:SetFrameStrata("HIGH")
+  -- The Talent panel shares this strata. Without Toplevel the two interleave:
+  -- the panel draws over this window's background but under its nested
+  -- buttons. Toplevel raises the clicked window, children included.
+  frame:SetToplevel(true)
   frame:Hide()
   tinsert(UISpecialFrames, "FieldGuideWindow")
   if frame.TitleText then frame.TitleText:SetText(L.WINDOW_TITLE) end
@@ -343,6 +347,7 @@ function GuideWindow.Show()
   if not frame then create() end
   selected, mode, viewKey = 1, "guide", nil
   frame:Show()
+  frame:Raise()
   GuideWindow.Refresh()
 end
 

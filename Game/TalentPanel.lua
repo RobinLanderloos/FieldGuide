@@ -18,6 +18,7 @@ local function create()
   panel:SetWidth(WIDTH)
   panel:SetHeight(200)
   panel:SetFrameStrata("HIGH")
+  panel:SetToplevel(true) -- see GuideWindow: no interleaving with that window
   panel:Hide()
   if type(panel.CloseButton) == "table" then panel.CloseButton:Hide() end
   if panel.TitleText then panel.TitleText:SetText(L.TALENT_PANEL_TITLE) end

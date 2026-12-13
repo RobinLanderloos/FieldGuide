@@ -68,5 +68,6 @@ Text before the first @ is always shown.
 
 - Mark spells, talents and items in text: `[Arcane Blast]` for spells and talents, `[item:Lesser Magic Wand]` for items. In-game they're highlighted, with a tooltip where the client can resolve them.
 - Add an ID (`[spell:30451:Arcane Blast]`, `[item:11287:Lesser Magic Wand]`) **only when the page itself shows it** (ADR 0006). Never look IDs up in vanilla databases: Forever changes spells.
-- Wrap macros and anything with literal square brackets in backticks: `` `/cast [target=NAME] Fire Blast` ``.
+- Wrap macros and anything with literal square brackets in backticks: `` `/cast [target=NAME] Fire Blast` ``. In-game they're click-to-copy.
+- Multi-line macros: each macro line on its own line with its **own** pair of backticks (`` `#showtooltip` `` then `` `/cast Fireball` ``), never one backtick opening line 1 and one closing the last line; no blank lines between; consecutive whole-line backtick lines are copied as one block. Never use ``` fences inside the import (a fence line ends it).
 - Bare `https://` URLs become copyable links.

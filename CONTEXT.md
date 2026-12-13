@@ -7,6 +7,7 @@
 - **Custom name**: an optional name the player gives a Guide at import. Display only; it replaces the title in the window, Guides list and Talent panel, and survives re-imports that leave the name empty. Renamed later from the Guides list; an empty name goes back to the title.
 - **Active guide**: the Guide a character currently follows (stored per character).
 - **Section**: a `## Heading` block of a Guide. Free-form unless typed.
+- **Spec guide**: the Guide a dual spec group last used (per character). Switching to that spec makes it the Active guide again and restores the Section that spec had pinned. A spec seen for the first time keeps the guide in use.
 - **Leveling Path**: the typed `## Talents` block, an ordered list of **Steps** (`level[-level]: Talent Name rank/max [| alternative] [-- comment]`).
 - **Step reached**: the live talent rank is at least the Step's target rank (any option, for a choice).
 - **Next talent**: the first Step not yet reached.

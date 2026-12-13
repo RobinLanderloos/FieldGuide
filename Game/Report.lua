@@ -22,6 +22,12 @@ function Report.Run()
 
   local guide = ns.library:Active()
   say("active: " .. (guide and (guide.title .. (guide.customName and (" [" .. guide.customName .. "]") or "") .. " - " .. guide.variant .. " (" .. guide.class .. ")") or "none"))
+  say(("spec group: %s (dual spec %s), last seen %s"):format(tostring(ns.DualSpec.Group()),
+    ns.DualSpec.Learned() and "learned" or "not learned", tostring(ns.library.char.specGroup)))
+  for group = 1, 2 do
+    local key = ns.library:SpecGuide(group)
+    say(("spec %d guide: %s"):format(group, key or "none"))
+  end
   local pinned = ns.library:Pinned()
   say("pinned: " .. (pinned and pinned.title or "none"))
 

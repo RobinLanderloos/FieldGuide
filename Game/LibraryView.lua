@@ -1,6 +1,7 @@
 -- The guide library inside the Guide window, grouped under class headings
 -- (this character's class first): one row per Guide with View, Update,
 -- Rename, Use and Delete (Delete asks once more before deleting; no game popup).
+-- With dual spec, a row is tagged with the spec(s) that use the guide.
 local addonName, ns = ...
 
 local LibraryView = {}
@@ -34,6 +35,13 @@ end
 local function classColour(class)
   local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
   return c and c.colorStr or "ffffd100"
+end
+
+-- " [Spec 1]", " [Spec 1+2]" for the spec groups that use a guide, or "".
+local function specTag(groups)
+  local text = groups[1] and groups[2] and L.SPEC_BOTH or groups[1] and L.SPEC_ONE:format(1)
+    or groups[2] and L.SPEC_ONE:format(2)
+  return text and (" |cff80c0ff[" .. text .. "]|r") or ""
 end
 
 local function place(frame, y, height)
@@ -115,6 +123,7 @@ function LibraryView.Refresh(onUse, onView)
   for _, r in ipairs(rows) do r:Hide() end
   for _, h in ipairs(headers) do h:Hide() end
   local y, i = 0, 0
+  local dual = ns.DualSpec.Learned()
   for g, group in ipairs(lib:Groups(class)) do
     local h = header(g)
     h.label:SetText(("|c%s%s|r"):format(classColour(group.class), className(group.class)))
@@ -123,8 +132,9 @@ function LibraryView.Refresh(onUse, onView)
       i = i + 1
       local r, guide, key = row(i), entry.guide, entry.key
       local active = lib:Active() == guide
-      r.label:SetText(("%s%s - %s|r"):format(active and "|cffffd100" or "|cffffffff",
-        (ns.Library.DisplayName(guide):gsub("|", "||")), (guide.variant:gsub("|", "||"))))
+      r.label:SetText(("%s%s - %s|r%s"):format(active and "|cffffd100" or "|cffffffff",
+        (ns.Library.DisplayName(guide):gsub("|", "||")), (guide.variant:gsub("|", "||")),
+        dual and specTag(lib:SpecsOf(key)) or ""))
       r.use:SetEnabled(not active)
       r.use:SetScript("OnClick", function()
         pending = nil

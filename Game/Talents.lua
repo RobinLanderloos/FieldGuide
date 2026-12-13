@@ -65,6 +65,12 @@ for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "PLAYER_T
   "ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "PLAYER_LEVEL_UP" }) do
   watcher:RegisterEvent(event)
 end
+-- A dual spec switch (WoW Forever). Registering an event the client does not
+-- know errors, so check it first where the client can tell.
+local valid = C_EventUtils and C_EventUtils.IsEventValid
+if not valid or valid("ACTIVE_TALENT_GROUP_CHANGED") then
+  watcher:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+end
 watcher:SetScript("OnEvent", function(_, event, ...)
   for _, fn in ipairs(listeners) do fn(event, ...) end
 end)

@@ -6,7 +6,7 @@ WoW Forever addon: your class guide in-game. Sections, a talent plan that ticks 
 
 ## Getting a guide into the game (any AI chat works)
 
-1. In-game: `/guide import`, then click **AI prompt** and press Ctrl+C. The same prompt is in `AI_PROMPT.txt` in the addon folder.
+1. In-game: `/guide import` (on a new character the import box opens by itself once, at first login), then click **AI prompt** and press Ctrl+C. The same prompt is in `AI_PROMPT.txt` in the addon folder.
 2. Paste the prompt into an AI chat (ChatGPT, Claude, Gemini...) and add the guide's URL after it. If the AI can't open the page (Mobalytics loads its content with JavaScript), open the guide in your browser, select all (Ctrl+A), copy, and paste the page text instead.
 3. If the guide has several builds, the AI asks which one you want.
 4. Copy the AI's answer (the block starting with `!guide v1`), paste it into the import box and click **Import**.
@@ -16,6 +16,8 @@ WoW Forever addon: your class guide in-game. Sections, a talent plan that ticks 
 
 - `/guide`: show or hide the guide window (Guides button: view, use, edit, rename or delete guides; Pin button: pin the section you're reading)
 - **Updating a guide:** paste the new import with `/guide import`; it replaces the old one when the link and Variant match. If the Variant name changed, click **Edit** on the old guide in the Guides list and paste it over the text there instead.
+- **Copying macros:** anything the guide shows in green (macros written in backticks in the import) can be clicked, or use the grey **[Copy]** after it. A box opens with the text selected; press Ctrl+C. Several backtick lines in a row are one multi-line macro and are copied together.
+- **Dual spec:** each spec remembers the guide you last used in it. Click **Use** on a guide while in a spec (or import one) and switching back to that spec later brings it back, along with the section you had pinned in that spec. Once you've learned dual spec, the Guides list tags each guide with the spec that uses it (`[Spec 1]`, `[Spec 2]` or `[Spec 1+2]`).
 - **Editing a guide:** click **Edit** on a guide in the Guides list. Its Guide Import opens in a box you can change (move a talent step, fix a line), then click **Save**. The box can be resized from its bottom-right corner.
 - `/guide import`: paste a guide
 - `/guide pin`: show or hide the Pin

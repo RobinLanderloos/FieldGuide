@@ -96,6 +96,7 @@ function Library:setActive(key)
     self.char.pin.guide, self.char.pin.section = nil, nil
   end
   self.char.active = key
+  self:remember(key)
 end
 
 function Library:SetActive(key)
@@ -108,6 +109,9 @@ function Library:Delete(key)
     if to == key then self.db.moved[from] = nil end
   end
   if self.char.active == key then self.char.active = nil end
+  for _, link in pairs(self.char.specs or {}) do
+    if link.guide == key then link.guide, link.section = nil, nil end
+  end
 end
 
 -- Entries { key, guide }: guides of firstClass first, then by title and Variant.
@@ -174,4 +178,65 @@ function Library:Rename(key, name)
   if not guide then return end
   name = name and name:match("^%s*(.-)%s*$") or ""
   guide.customName = name ~= "" and name or nil
+end
+
+-- Dual spec (per character): each spec group (1 or 2) remembers the last
+-- guide used in it and the Section it had pinned; switching back brings both
+-- back. char.specs[group] = { guide = key, section = title },
+-- char.specGroup = the group the character is in.
+function Library:specs()
+  self.char.specs = self.char.specs or {}
+  return self.char.specs
+end
+
+-- The key of the guide last used in a spec group (follows updated guides).
+function Library:SpecGuide(group)
+  local link = self:specs()[group]
+  local key = link and self:resolve(link.guide)
+  if link then link.guide = key end
+  return key
+end
+
+-- { [group] = true } for each spec group whose guide is the one at key.
+function Library:SpecsOf(key)
+  local groups = {}
+  for group in pairs(self:specs()) do
+    if self:SpecGuide(group) == key then groups[group] = true end
+  end
+  return groups
+end
+
+-- Records key as the current spec group's guide (keeps its pinned Section
+-- when the guide is the same).
+function Library:remember(key)
+  local group = self.char.specGroup
+  if not group then return end
+  local specs = self:specs()
+  if not key then specs[group] = nil
+  elseif not specs[group] or specs[group].guide ~= key then specs[group] = { guide = key } end
+end
+
+-- Called with the character's spec group at login and on every switch.
+-- Saves the Pin's Section for the group left, then makes the entered group's
+-- guide active and restores its Section. A group with no guide yet takes the
+-- one in use. Returns true when the active guide or the Pin changed.
+function Library:EnterSpec(group)
+  local from = self.char.specGroup
+  self.char.specGroup = group
+  local active = self:Active() and self.char.active
+  if from == group then return false end
+  local specs, pin = self:specs(), self:PinState()
+  if from and specs[from] and self:SpecGuide(from) == active then
+    specs[from].section = pin.guide == active and pin.section or nil
+  end
+  local key = self:SpecGuide(group)
+  if not key then
+    self:remember(active)
+    return false
+  end
+  local section = specs[group].section
+  self:setActive(key)
+  if from == nil then return false end
+  pin.guide, pin.section = key, section
+  return true
 end

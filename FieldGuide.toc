@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: FieldGuide
 ## Notes: Class guides in-game: sections, talent plan and rotation, imported from text.
-## Version: 0.6.0
+## Version: 0.7.0
 ## SavedVariables: FieldGuideDB
 ## SavedVariablesPerCharacter: FieldGuideCharDB
 
@@ -18,6 +18,7 @@ Core\MinimapMath.lua
 Game\Skin.lua
 Game\Main.lua
 Game\Talents.lua
+Game\DualSpec.lua
 Game\CopyBox.lua
 Game\References.lua
 Game\LibraryView.lua

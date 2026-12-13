@@ -144,6 +144,10 @@ _G.FieldGuideDB = nil
 _G.FieldGuideCharDB = nil
 _G.UnitClass = function() return "Mage", "MAGE", 8 end
 _G.UnitLevel = function() return 12 end
+-- Dual spec learned, in spec group 1 (tests switch it).
+local specGroup = 1
+_G.C_SpecializationInfo = { GetActiveSpecGroup = function() return specGroup end }
+_G.GetNumSpecGroups = function() return 2 end
 
 -- Load the addon like the client does.
 local ns = {}
@@ -175,6 +179,11 @@ local function slash(command, message)
 end
 
 local function named(name) return find(function(w) return rawget(w, "name") == name end) end
+
+-- FieldGuideCharDB was nil at load: a new character is offered the import box.
+check("a new character's first login opens the import box",
+  named("FieldGuideImportBox") and visible(named("FieldGuideImportBox")))
+if named("FieldGuideImportBox") then named("FieldGuideImportBox"):Hide() end
 
 local ok, out = slash("FIELDGUIDE", "help")
 check("/guide help lists the commands", ok and out:find("/guide import", 1, true) ~= nil, out)
@@ -426,6 +435,24 @@ if contentFrame and contentFrame.scripts.OnHyperlinkClick then
   check("clicking a URL in the text opens the copy box with it", visible(copy) and named("FieldGuideCopyEditBox").text == "https://wowhead.test/wand")
   copy:Hide()
 end
+-- Macros: a one-line literal opens the small copy box, a block the large one.
+if contentFrame and contentFrame.scripts.OnHyperlinkClick then
+  local one = ns.Markup.CopyLink("/cast [target=NAME] Fire Blast", "x"):match("|H(.-)|h")
+  contentFrame.scripts.OnHyperlinkClick(contentFrame, one, "x", "LeftButton")
+  check("clicking a macro opens the copy box with it", visible(copy)
+    and named("FieldGuideCopyEditBox").text == "/cast [target=NAME] Fire Blast"
+    and copy.TitleText.text == ns.L.COPY_TEXT_TITLE, named("FieldGuideCopyEditBox").text)
+  copy:Hide()
+  local block = ns.Markup.CopyLink("#showtooltip\n/cast Frost Nova", "x"):match("|H(.-)|h")
+  contentFrame.scripts.OnHyperlinkClick(contentFrame, block, "x", "LeftButton")
+  local bigBox = named("FieldGuidePromptBox")
+  check("clicking a macro block opens the large copy box with every line", bigBox and visible(bigBox)
+    and named("FieldGuidePromptEditBox").text == "#showtooltip\n/cast Frost Nova", bigBox and named("FieldGuidePromptEditBox").text)
+  if bigBox then bigBox:Hide() end
+  tooltipShown = nil
+  contentFrame.scripts.OnHyperlinkEnter(contentFrame, block, "x")
+  check("hovering a macro block says it copies every line", GameTooltip.text == "Click to copy all 2 lines", GameTooltip.text)
+end
 
 -- Issue 003: the library.
 slash("FIELDGUIDE", "import")
@@ -464,6 +491,36 @@ check("Use in the window makes the viewed guide active", FieldGuideCharDB.active
 guidesButton.scripts.OnClick(guidesButton)
 use2 = named("FieldGuideLibraryUse2")
 use2.scripts.OnClick(use2)
+
+-- Dual spec: each spec remembers the last guide used in it.
+local function switchSpec(group)
+  said = {}
+  _G.print = function(text) said[#said + 1] = tostring(text) end
+  specGroup = group
+  fire("ACTIVE_TALENT_GROUP_CHANGED", group, 3 - group)
+  _G.print = realPrint
+  return table.concat(said, "\n")
+end
+local function rowText(i) local r = named("FieldGuideLibraryRow" .. i); return r and r.label and r.label.text or "" end
+guidesButton.scripts.OnClick(guidesButton)
+check("with dual spec, the row of the guide in use names its spec", rowText(2):find("[Spec 1]", 1, true)
+  and not rowText(1):find("[Spec", 1, true), rowText(1) .. " / " .. rowText(2))
+guidesButton.scripts.OnClick(guidesButton)
+out = switchSpec(2)
+check("a spec seen for the first time keeps the guide in use", FieldGuideCharDB.active:find("Solo", 1, true) ~= nil and out == "", out)
+guidesButton.scripts.OnClick(guidesButton)
+use2 = named("FieldGuideLibraryUse1")
+use2.scripts.OnClick(use2)
+guidesButton.scripts.OnClick(guidesButton)
+check("the row tags follow the guide used in each spec", rowText(1):find("[Spec 2]", 1, true)
+  and rowText(2):find("[Spec 1]", 1, true), rowText(1) .. " / " .. rowText(2))
+guidesButton.scripts.OnClick(guidesButton)
+out = switchSpec(1)
+check("switching spec brings back that spec's guide", FieldGuideCharDB.active:find("Solo", 1, true) ~= nil, FieldGuideCharDB.active)
+check("the switch is announced", out:find("Spec 1: now using", 1, true) ~= nil, out)
+switchSpec(2)
+check("and the other spec's guide again", FieldGuideCharDB.active:find("Group", 1, true) ~= nil, FieldGuideCharDB.active)
+switchSpec(1)
 
 -- Update: an import aimed at a library guide replaces it, even with a new Variant.
 guidesButton.scripts.OnClick(guidesButton)

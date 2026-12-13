@@ -8,9 +8,29 @@ ns.Display = Display
 local HEADING = "|cffffd100%s|r"
 local BULLET = "\226\128\162 "
 
+-- Consecutive lines that are each only a `literal` form one block (a
+-- multi-line macro): every line copies the whole block, the first carries
+-- the [Copy] tag. Other lines get bullets and References.
 local function textLines(lines, out)
-  for _, line in ipairs(lines) do
-    out[#out + 1] = ns.Markup.Render((line:gsub("^(%s*)[-*]%s+", "%1" .. BULLET)))
+  local i = 1
+  while i <= #lines do
+    if ns.Markup.WholeLiteral(lines[i]) then
+      local first, block = i, {}
+      while i <= #lines and ns.Markup.WholeLiteral(lines[i]) do
+        block[#block + 1] = ns.Markup.WholeLiteral(lines[i])
+        i = i + 1
+      end
+      local text = table.concat(block, "\n")
+      for j, code in ipairs(block) do
+        local indent = lines[first + j - 1]:match("^%s*")
+        local line = indent .. ns.Markup.CopyLink(text, code)
+        if j == 1 then line = line .. " " .. ns.Markup.CopyTag(text) end
+        out[#out + 1] = line
+      end
+    else
+      out[#out + 1] = ns.Markup.Render((lines[i]:gsub("^(%s*)[-*]%s+", "%1" .. BULLET)))
+      i = i + 1
+    end
   end
 end
 

@@ -46,7 +46,14 @@ The addon shows the part for the player's level plus all named parts.
 REFERENCES
 - Put spell and talent names in square brackets in normal text: [Arcane Blast]. Items: [item:Lesser Magic Wand].
 - Only add an ID when the page itself shows one: [spell:30451:Arcane Blast], [item:11287:Lesser Magic Wand]. Never look IDs up elsewhere: WoW Forever changes spells.
-- Wrap macros and anything else containing square brackets in backticks: `/cast [target=NAME] Fire Blast`
+- Wrap macros and anything else containing square brackets in backticks: `/cast [target=NAME] Fire Blast`. Players can click them to copy.
+- A macro of several lines: every macro line gets its OWN pair of backticks, opening at the start of that line and closing at its end. Never one backtick at the start of the first line and one at the end of the last. No blank line between the lines (they are copied together). Never use ``` inside the Guide Import.
+  Right:
+    `#showtooltip`
+    `/cast [mod:shift] Frost Nova; Fireball`
+  Wrong:
+    `#showtooltip
+    /cast [mod:shift] Frost Nova; Fireball`
 - Leave web links as plain https:// URLs.
 
 === EXAMPLE START ===
@@ -81,6 +88,9 @@ Keep [Arcane Intellect] up.
 ## Tips
 1. Get a [item:Lesser Magic Wand] early.
 2. Tag macro: `/cast [target=NAME] Fire Blast`
+3. Nova macro:
+`#showtooltip`
+`/cast [mod:shift] Frost Nova; Fireball`
 === EXAMPLE END ===
 (The example only shows the format; your output starts at "!guide v1" and has no EXAMPLE lines.)
 
@@ -93,6 +103,7 @@ CHECK BEFORE YOU ANSWER (fix anything that fails, silently):
 6. Every line in ## Talents is "<level>[-<level>]: <Talent Name> <rank>/<max>", with no bullet or "Level" in front, and the ranks count up (cumulative).
 7. Every "@" line in ## Rotation is "@ 1-8", "@ 26+" or "@ Label".
 8. No Markdown anywhere: no **, no tables, no ### headings.
-9. The answer is one code block and nothing else.
+9. Every line of a multi-line macro starts and ends with its own backtick.
+10. The answer is one code block and nothing else.
 
 The guide to convert:

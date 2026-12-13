@@ -1,4 +1,4 @@
--- A read-only text box with a URL selected, for Ctrl+C. The game cannot
+-- A read-only text box with a URL (or a one-line macro) selected, for Ctrl+C. The game cannot
 -- open a browser or write to the clipboard itself.
 local addonName, ns = ...
 
@@ -37,9 +37,11 @@ local function create()
   hint:SetText(L.COPY_HINT)
 end
 
-function CopyBox.Show(url)
+-- title defaults to "Copy link".
+function CopyBox.Show(url, title)
   if not url or url == "" then return end
   if not frame then create() end
+  if frame.TitleText then frame.TitleText:SetText(title or L.COPY_TITLE) end
   current = url
   edit:SetText(url)
   frame:Show()
@@ -47,8 +49,9 @@ function CopyBox.Show(url)
   edit:HighlightText()
 end
 
--- A larger read-only box for long text (the AI prompt), all of it selected.
-local big, bigEdit, bigText
+-- A larger read-only box for long text (the AI prompt, a multi-line macro),
+-- all of it selected.
+local big, bigEdit, bigText, bigHint
 
 local function createBig()
   big = ns.Skin.Window(ns.Skin.Create("Frame", "FieldGuidePromptBox", UIParent, ns.Skin.TEMPLATES.Window))
@@ -63,9 +66,8 @@ local function createBig()
   big:Hide()
   tinsert(UISpecialFrames, "FieldGuidePromptBox")
 
-  local hint = big:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  hint:SetPoint("BOTTOM", 0, 12)
-  hint:SetText(L.PROMPT_HINT)
+  bigHint = big:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  bigHint:SetPoint("BOTTOM", 0, 12)
 
   local scroll = CreateFrame("ScrollFrame", "FieldGuidePromptScroll", big, "UIPanelScrollFrameTemplate")
   ns.Skin.ScrollBar(scroll)
@@ -86,9 +88,11 @@ local function createBig()
   scroll:SetScrollChild(bigEdit)
 end
 
-function CopyBox.ShowText(title, text)
+-- hint defaults to the AI prompt's.
+function CopyBox.ShowText(title, text, hint)
   if not big then createBig() end
   bigText = text
+  bigHint:SetText(hint or L.PROMPT_HINT)
   if big.TitleText then big.TitleText:SetText(title) end
   bigEdit:SetText(text)
   big:Show()
